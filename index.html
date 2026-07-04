@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生活笔记本生成器 - 可自由拼凑 · 下载打印</title>
+<style>
+  /* ========== CSS Variables ========== */
+  :root {
+    --bg: #faf9f6;
+    --card-bg: #ffffff;
+    --text: #3d3d3d;
+    --text-light: #8a8a8a;
+    --text-lighter: #b0b0b0;
+    --border: #e8e4dc;
+    --border-light: #f0ede6;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+    --shadow-hover: 0 4px 16px rgba(0,0,0,0.1);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --transition: 0.2s ease;
+  }
+
+  /* ========== Reset & Base ========== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== Top Bar ========== */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,249,246,0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .topbar h1 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+  }
+  .topbar-actions {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+    font-family: inherit;
+  }
+  .btn:hover { background: #f5f3ef; border-color: #d5d0c8; }
+  .btn-primary {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+  .btn-primary:hover { background: #2a2a2a; border-color: #2a2a2a; }
+  .btn-ghost { border-color: transparent; background: transparent; }
+  .btn-ghost:hover { background: #f0ede6; }
+
+  /* ========== Layout ========== */
+  .app {
+    display: flex;
+    min-height: calc(100vh - 61px);
+  }
+
+  /* ========== Sidebar ========== */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+    max-height: calc(100vh - 61px);
+    position: sticky; top: 61px;
+    background: var(--bg);
+  }
+  .sidebar-group {
+    margin-bottom: 20px;
+  }
+  .sidebar-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  .template-btn {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+    transition: var(--transition);
+    font-family: inherit;
+    text-align: left;
+  }
+  .template-btn:hover {
+    background: var(--card-bg);
+    border-color: var(--border);
+    box-shadow: var(--shadow);
+  }
+  .template-btn .icon { font-size: 16px; width: 24px; text-align: center; }
+  .template-btn .name { flex: 1; }
+
+  /* ========== Canvas Wrapper ========== */
+  .canvas-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 16px;
+    background: #f5f3f0;
+  }
+
+  /* ========== Page Container (A4) ========== */
+  .page-container {
+    width: 100%;
+    max-width: 794px;
+    margin: 0 auto 24px;
+    background: white;
+    border: 1px solid #ddd;
+    box-shadow: 0 0 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 210 / 297;
+    overflow: hidden;
+  }
+
+  .page-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #fafaf8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .page-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .page-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .page-actions button {
+    padding: 4px 12px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    background: white;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .page-actions button:hover {
+    background: #f5f3ef;
+  }
+
+  /* ========== 核心：弹性填满布局 ==========
+   * 关键点：
+   *   align-content: stretch → 每一行均分页面高度
+   *   align-items: stretch   → 每行内的卡片均分该行高度
+   *   2张卡 → 1行 → 各占半宽、全高
+   *   3张卡 → 自动分行 → 行均分高度
+   *   5张卡 → 自动排布 → 始终撑满
+   */
+  .page-content {
+    flex: 1;
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    /* 核心：让 flex 行均分整个容器高度 */
+    align-content: stretch;
+    gap: 8px;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  /* ========== Template Card ========== */
+  .template-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    font-size: 10px;
+    /* 基础弹性：同行平分宽度 */
+    flex: 1 1 160px;
+    min-width: 100px;
+    min-height: 100px;
+    max-width: 100%;
+    transition: box-shadow 0.2s ease;
+  }
+
+  /* ---- 不同尺寸变体（仅控制宽度比例，高度由 stretch 统一管理） ---- */
+  /* 正方形 */
+  .template-card.card-square {
+    flex: 1 1 160px;
+  }
+  /* 宽长方形：flex-grow 大 → 分到更多宽度 */
+  .template-card.card-rect-w {
+    flex: 2.5 1 350px;
+    min-width: 220px;
+  }
+  /* 高长方形（宽度小，高度由行高自然决定） */
+  .template-card.card-rect-h {
+    flex: 1 1 160px;
+  }
+  /* 大方块 */
+  .template-card.card-large {
+    flex: 3 1 420px;
+    min-width: 280px;
+  }
+  /* 中等方块 */
+  .template-card.card-medium {
+    flex: 2 1 240px;
+    min-width: 180px;
+  }
+  /* 小方块 */
+  .template-card.card-small {
+    flex: 0.7 1 120px;
+    min-width: 100px;
+  }
+
+  /* 被手动拖拽过尺寸的卡片：固定宽高，不再参与弹性分配 */
+  .template-card.card-resized {
+    flex-grow: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .template-card:hover {
+    box-shadow: var(--shadow-hover);
+    z-index: 5;
+  }
+
+  /* 右下角三角视觉提示（纯装饰，不拦截鼠标） */
+  .template-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(135deg, transparent 50%, #bbb 50%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 10;
+    border-radius: 0 0 5px 0;
+  }
+
+  .template-card:hover::after {
+    opacity: 1;
+  }
+
+  /* ========== Card Header ========== */
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border-light);
+    background: #fdfdfc;
+    flex-shrink: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .card-header-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-light);
+    cursor: text;
+    padding: 2px 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .card-label:hover {
+    background: rgba(0,0,0,0.05);
+  }
+
+  .card-label-editable {
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-size: 10px;
+    width: 70px;
+  }
+
+  .card-date-input {
+    font-size: 9px;
+    padding: 2px 4px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    width: 70px;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .card-btn {
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 10px;
+    color: var(--text-lighter);
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .card-btn:hover {
+    background: #f0ede6;
+    color: var(--text);
+  }
+
+  .card-btn.delete:hover {
+    background: #fdf2f2;
+    color: #c97070;
+  }
+
+  /* ========== Card Body ========== */
+  .card-body {
+    flex: 1;
+    padding: 6px;
+    overflow: hidden;
+    font-size: 9px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .card-body * {
+    font-size: inherit;
+  }
+
+  .card-body input,
+  .card-body textarea {
+    font-size: 8px;
+    padding: 2px;
+  }
+
+  .card-body table {
+    font-size: 8px;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .card-body table th,
+  .card-body table td {
+    padding: 2px;
+    border: 1px solid #eee;
+  }
+
+  /* ========== Empty State ========== */
+  .canvas-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-lighter);
+  }
+
+  .canvas-empty .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .canvas-empty h3 {
+    font-size: 16px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .canvas-empty p {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  /* ========== Print / Download Styles ========== */
+  @media print {
+    @page {
+      size: A4;
+      margin: 8mm;
+    }
+    body {
+      background: white;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    /* 隐藏 UI 元素 */
+    .topbar,
+    .sidebar,
+    .canvas-wrapper,
+    .page-header,
+    .page-actions,
+    .no-print,
+    .template-card::after {
+      display: none !important;
+    }
+
+    .app {
+      display: block !important;
+      min-height: auto;
+    }
+
+    /* A4 纸：去掉阴影和边框，填满打印区域 */
+    .page-container {
+      width: 100% !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      border: none !important;
+      box-shadow: none !important;
+      margin: 0 0 16px 0 !important;
+      page-break-after: always;
+      page-break-inside: avoid;
+      overflow: visible !important;
+      display: block !important;
+    }
+
+    /* 保持弹性布局，让卡片填满纸张 */
+    .page-content {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-content: stretch !important;
+      gap: 6px !important;
+      padding: 6px !important;
+      overflow: visible !important;
+      page-break-inside: avoid;
+      /* 打印时页面高度固定为纸张可用高度 */
+      min-height: 260mm;
+    }
+
+    .template-card {
+      box-shadow: none !important;
+      border: 1px solid #ccc !important;
+      page-break-inside: avoid;
+      flex: 1 1 150px !important;
+      min-width: 100px !important;
+      min-height: 80px !important;
+    }
+
+    .template-card.card-large  { flex: 3 1 400px !important; min-width: 260px !important; }
+    .template-card.card-medium { flex: 2 1 240px !important; min-width: 170px !important; }
+    .template-card.card-rect-w { flex: 2.5 1 340px !important; min-width: 200px !important; }
+    .template-card.card-rect-h { flex: 1 1 150px !important; }
+    .template-card.card-square { flex: 1 1 150px !important; }
+    .template-card.card-small  { flex: 0.7 1 110px !important; min-width: 90px !important; }
+
+    .template-card.card-resized {
+      flex-grow: 0 !important;
+      flex-shrink: 0 !important;
+    }
+
+    .card-btn,
+    .card-actions,
+    .card-date-input,
+    .no-print {
+      display: none !important;
+    }
+  }
+
+  @media screen and (max-width: 900px) {
+    .sidebar {
+      width: 220px;
+      min-width: 220px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== Top Bar ========== -->
+<div class="topbar">
+  <h1>📒 生活笔记本生成器</h1>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" onclick="clearAll()" id="clearBtn" style="display:none">🗑 清空全部</button>
+    <button class="btn btn-primary" onclick="downloadPDF()">🖨 下载 / 打印</button>
+  </div>
+</div>
+
+<!-- ========== App Layout ========== -->
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-group">
+      <div class="sidebar-group-title">📚 学习成长</div>
+      <button class="template-btn" onclick="addTemplate('cornell')"><span class="icon">📝</span><span class="name">康奈尔笔记</span></button>
+      <button class="template-btn" onclick="addTemplate('reading')"><span class="icon">📖</span><span class="name">读书笔记</span></button>
+      <button class="template-btn" onclick="addTemplate('learning')"><span class="icon">📓</span><span class="name">学习日志</span></button>
+    </div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-title">✏️ 日常规划</div>
+      <button class="template-btn" onclick="addTemplate('daily-checklist')"><span class="icon">✅</span><span class="name">每日打卡</span></button>
+      <button class="template-btn" onclick="addTemplate('todo')"><span class="icon">📋</span><span class="name">待办清单</span></button>
+      <button class="template-btn" onclick="addTemplate('weekly')"><span class="icon">🗓</span><span class="name">周计划</span></button>
+      <button class="template-btn" onclick="addTemplate('timeline')"><span class="icon">⏰</span><span class="name">每日时间轴</span></button>
+    </div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-title">🎯 目标习惯</div>
+      <button class="template-btn" onclick="addTemplate('goal')"><span class="icon">🎯</span><span class="name">目标设定</span></button>
+      <button class="template-btn" onclick="addTemplate('habit')"><span class="icon">📅</span><span class="name">习惯追踪器</span></button>
+      <button class="template-btn" onclick="addTemplate('pomodoro')"><span class="icon">🍅</span><span class="name">番茄钟记录</span></button>
+      <button class="template-btn" onclick="addTemplate('routine')"><span class="icon">🌅</span><span class="name">早晚例行</span></button>
+    </div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-title">💭 心灵记录</div>
+      <button class="template-btn" onclick="addTemplate('gratitude')"><span class="icon">🙏</span><span class="name">感恩日记</span></button>
+      <button class="template-btn" onclick="addTemplate('braindump')"><span class="icon">💡</span><span class="name">灵感记录</span></button>
+      <button class="template-btn" onclick="addTemplate('mood')"><span class="icon">😊</span><span class="name">心情月历</span></button>
+      <button class="template-btn" onclick="addTemplate('selfcare')"><span class="icon">💆</span><span class="name">自我关怀清单</span></button>
+      <button class="template-btn" onclick="addTemplate('review')"><span class="icon">📊</span><span class="name">周复盘</span></button>
+    </div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-title">🛒 生活实用</div>
+      <button class="template-btn" onclick="addTemplate('shopping')"><span class="icon">🛒</span><span class="name">购物清单</span></button>
+      <button class="template-btn" onclick="addTemplate('eisenhower')"><span class="icon">🔲</span><span class="name">四象限矩阵</span></button>
+    </div>
+  </aside>
+
+  <!-- Canvas -->
+  <div class="canvas-wrapper" id="canvasWrapper">
+    <div id="canvas"></div>
+  </div>
+</div>
+
+<script>
+// ========== State Management ==========
+let pages = [];
+let pageCounter = 0;
+let cardCounter = 0;
+
+// ========== Template Registry ==========
+const templates = {
+  'cornell': {
+    name: '康奈尔笔记',
+    sizeClass: 'card-large',
+    generate: (id) => `
+      <div style="display:flex;flex-direction:column;gap:0;height:100%;font-size:9px;">
+        <div style="display:flex;gap:8px;padding-bottom:4px;border-bottom:1px solid #ddd;margin-bottom:0;">
+          <input type="text" placeholder="标题" style="flex:2;border:none;border-bottom:1px dashed #ddd;padding:2px 0;font-size:9px;background:transparent;outline:none;">
+          <input type="text" placeholder="日期" style="flex:1;border:none;border-bottom:1px dashed #ddd;padding:2px 0;font-size:9px;background:transparent;outline:none;">
+        </div>
+        <div style="display:flex;flex:1;min-height:0;font-size:8px;gap:0;">
+          <div style="width:40%;border-right:1px solid #ddd;padding:4px 6px 4px 0;overflow:hidden;">
+            <div style="font-size:7px;font-weight:600;color:#999;margin-bottom:4px;">关键词</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">${repeat(6, '<div style="border-bottom:1px dotted #ddd;height:10px;"></div>')}</div>
+          </div>
+          <div style="width:60%;padding:4px 0 4px 6px;overflow:hidden;">
+            <div style="font-size:7px;font-weight:600;color:#999;margin-bottom:4px;">笔记</div>
+            <div style="display:flex;flex-direction:column;gap:3px;">${repeat(8, '<div style="border-bottom:1px solid #eee;height:9px;"></div>')}</div>
+          </div>
+        </div>
+      </div>`
+  },
+
+  'daily-checklist': {
+    name: '每日打卡',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:6px;font-weight:600;">📅 _年_月_日</div>
+        <div style="display:flex;flex-direction:column;gap:4px;flex:1;">
+          ${repeat(5, (i) => `<div style="display:flex;gap:4px;align-items:center;"><input type="checkbox" style="width:14px;height:14px;flex-shrink:0;"><span style="font-size:9px;">${['早起','喝水','运动','阅读','工作'][i]}</span></div>`)}
+        </div>
+      </div>`
+  },
+
+  'todo': {
+    name: '待办清单',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:6px;font-weight:600;">📋 待办</div>
+        <div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+          ${repeat(4, '<div style="display:flex;gap:4px;"><input type="checkbox" style="width:14px;height:14px;flex-shrink:0;"><span style="border-bottom:1px dotted #ddd;flex:1;"></span></div>')}
+        </div>
+      </div>`
+  },
+
+  'weekly': {
+    name: '周计划',
+    sizeClass: 'card-rect-w',
+    generate: (id) => `
+      <div style="font-size:8px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;font-size:10px;">🗓 周计划</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;border:1px solid #ddd;flex:1;">
+          ${['一','二','三','四','五','六','日'].map(d => `<div style="padding:4px;border-right:1px solid #ddd;text-align:center;font-size:8px;background:#f9f9f9;">${d}</div>`).join('')}
+        </div>
+      </div>`
+  },
+
+  'timeline': {
+    name: '每日时间轴',
+    sizeClass: 'card-rect-h',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">⏰ 时间轴</div>
+        ${repeat(5, (i) => `<div style="display:flex;gap:4px;padding:3px 0;border-bottom:1px solid #eee;align-items:center;"><span style="width:28px;font-weight:500;color:#999;flex-shrink:0;font-size:8px;">${6+i}:00</span><div style="flex:1;border-bottom:1px dotted #eee;height:12px;"></div></div>`)}
+      </div>`
+  },
+
+  'goal': {
+    name: '目标设定',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">🎯 SMART目标</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          ${['S-具体','M-可测','A-可行','R-相关','T-时限'].map(l => `<div style="display:flex;gap:4px;margin-bottom:3px;"><span style="font-weight:600;width:36px;font-size:8px;">${l}</span><div style="flex:1;border-bottom:1px dotted #ddd;"></div></div>`).join('')}
+        </div>
+      </div>`
+  },
+
+  'habit': {
+    name: '习惯追踪器',
+    sizeClass: 'card-rect-w',
+    generate: (id) => `
+      <div style="font-size:8px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;font-size:9px;">📅 习惯追踪</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+          ${repeat(4, (i) => `<div style="display:flex;gap:3px;align-items:center;"><span style="width:36px;font-size:8px;">习惯${i+1}</span><div style="display:flex;gap:3px;">${repeat(7, '<input type="checkbox" style="width:12px;height:12px;">')}</div></div>`)}
+        </div>
+      </div>`
+  },
+
+  'gratitude': {
+    name: '感恩日记',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">🙏 今日感恩</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          ${repeat(3, (i) => `<div style="padding:4px;background:#f9f9f9;border:1px solid #eee;border-radius:3px;"><div style="font-size:7px;color:#999;">第${i+1}件</div><div style="border-bottom:1px dotted #ddd;height:10px;margin-top:2px;"></div></div>`)}
+        </div>
+      </div>`
+  },
+
+  'braindump': {
+    name: '灵感记录',
+    sizeClass: 'card-square',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">💡 灵感</div>
+        <div style="border:1px dashed #ddd;border-radius:4px;padding:6px;display:flex;flex-direction:column;gap:4px;flex:1;">
+          ${repeat(4, '<div style="border-bottom:1px dotted #ddd;height:10px;flex-shrink:0;"></div>')}
+        </div>
+      </div>`
+  },
+
+  'mood': {
+    name: '心情月历',
+    sizeClass: 'card-square',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">😊 心情</div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;flex:1;">
+          ${repeat(14, '<input type="checkbox" style="width:14px;height:14px;border:1px solid #ddd;border-radius:3px;cursor:pointer;">')}
+        </div>
+      </div>`
+  },
+
+  'review': {
+    name: '周复盘',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">📊 周复盘</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;">
+          <div style="padding:4px;background:#f0faf0;border-radius:4px;"><div style="font-size:8px;font-weight:600;margin-bottom:3px;">✅ 成就</div><div style="border-bottom:1px dotted #ccc;height:16px;"></div></div>
+          <div style="padding:4px;background:#faf5f0;border-radius:4px;"><div style="font-size:8px;font-weight:600;margin-bottom:3px;">💡 改进</div><div style="border-bottom:1px dotted #ccc;height:16px;"></div></div>
+        </div>
+      </div>`
+  },
+
+  'shopping': {
+    name: '购物清单',
+    sizeClass: 'card-small',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">🛒 购物</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+          ${repeat(4, '<div style="display:flex;gap:4px;"><input type="checkbox" style="width:14px;height:14px;flex-shrink:0;"><span style="flex:1;border-bottom:1px dotted #ddd;"></span></div>')}
+        </div>
+      </div>`
+  },
+
+  'reading': {
+    name: '读书笔记',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">📖 读书笔记</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          <div><span style="font-weight:600;">书名:</span> <span style="border-bottom:1px dotted #ddd;">__________</span></div>
+          <div style="border:1px dotted #ddd;padding:4px;flex:1;border-radius:3px;"></div>
+        </div>
+      </div>`
+  },
+
+  'learning': {
+    name: '学习日志',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">📓 学习日志</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          <div style="color:#999;font-size:8px;">学到:</div>
+          <div style="border:1px dotted #ddd;padding:4px;flex:1;border-radius:3px;"></div>
+        </div>
+      </div>`
+  },
+
+  'eisenhower': {
+    name: '四象限矩阵',
+    sizeClass: 'card-large',
+    generate: (id) => `
+      <div style="font-size:8px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;border:1px solid #ddd;flex:1;">
+          <div style="padding:4px;background:#fff5f5;display:flex;flex-direction:column;"><span style="font-weight:600;font-size:9px;">🔴 紧急重要</span><div style="flex:1;border:1px dotted #ecc;"></div></div>
+          <div style="padding:4px;background:#f5fff5;display:flex;flex-direction:column;"><span style="font-weight:600;font-size:9px;">🟢 重要不紧急</span><div style="flex:1;border:1px dotted #cec;"></div></div>
+          <div style="padding:4px;background:#fffaf5;display:flex;flex-direction:column;"><span style="font-weight:600;font-size:9px;">🟡 紧急不重要</span><div style="flex:1;border:1px dotted #eca;"></div></div>
+          <div style="padding:4px;background:#fafafa;display:flex;flex-direction:column;"><span style="font-weight:600;font-size:9px;">⚪ 不紧急不重要</span><div style="flex:1;border:1px dotted #ddd;"></div></div>
+        </div>
+      </div>`
+  },
+
+  'pomodoro': {
+    name: '番茄钟记录',
+    sizeClass: 'card-square',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">🍅 番茄钟</div>
+        <div style="margin-bottom:4px;"><span style="font-size:8px;">任务:</span> <span style="border-bottom:1px dotted #ddd;">_______</span></div>
+        <div style="display:flex;gap:3px;flex-wrap:wrap;flex:1;align-content:flex-start;">
+          ${repeat(12, '<div style="width:16px;height:16px;border:2px solid #e0c8c0;border-radius:50%;cursor:pointer;flex-shrink:0;"></div>')}
+        </div>
+      </div>`
+  },
+
+  'routine': {
+    name: '早晚例行',
+    sizeClass: 'card-rect-h',
+    generate: (id) => `
+      <div style="font-size:8px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:3px;font-weight:600;font-size:9px;">🌅 晨间</div>
+        ${repeat(3, '<div style="display:flex;gap:3px;margin-bottom:3px;"><input type="checkbox" style="width:12px;height:12px;flex-shrink:0;"><span style="font-size:8px;">__________</span></div>')}
+        <div style="margin-bottom:3px;margin-top:4px;font-weight:600;font-size:9px;">🌙 晚间</div>
+        ${repeat(3, '<div style="display:flex;gap:3px;margin-bottom:3px;"><input type="checkbox" style="width:12px;height:12px;flex-shrink:0;"><span style="font-size:8px;">__________</span></div>')}
+      </div>`
+  },
+
+  'selfcare': {
+    name: '自我关怀',
+    sizeClass: 'card-medium',
+    generate: (id) => `
+      <div style="font-size:9px;overflow:hidden;height:100%;display:flex;flex-direction:column;">
+        <div style="margin-bottom:4px;font-weight:600;">💆 自我关怀</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;">
+          <div style="padding:4px;background:#f9f9f9;border-radius:4px;"><div style="font-weight:600;font-size:8px;">💧 身体</div><div style="border-bottom:1px dotted #ddd;height:10px;margin-top:3px;"></div></div>
+          <div style="padding:4px;background:#f9f9f9;border-radius:4px;"><div style="font-weight:600;font-size:8px;">🧠 心理</div><div style="border-bottom:1px dotted #ddd;height:10px;margin-top:3px;"></div></div>
+        </div>
+      </div>`
+  }
+};
+
+// ========== Helpers ==========
+function repeat(n, item) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    s += typeof item === 'function' ? item(i) : item;
+  }
+  return s;
+}
+
+// ========== Page Management ==========
+function createPage() {
+  const pageId = `page-${++pageCounter}`;
+  const page = {
+    id: pageId,
+    cards: []
+  };
+  pages.push(page);
+  renderPage(page);
+  return page;
+}
+
+function renderPage(page) {
+  const canvas = document.getElementById('canvas');
+
+  let pageEl = document.getElementById(page.id);
+  if (!pageEl) {
+    pageEl = document.createElement('div');
+    pageEl.className = 'page-container';
+    pageEl.id = page.id;
+
+    const header = document.createElement('div');
+    header.className = 'page-header no-print';
+    header.innerHTML = `
+      <span class="page-title">${page.id.replace('page-', '第')}页</span>
+      <div class="page-actions">
+        <button onclick="addPageAfter('${page.id}')">+ 新页</button>
+        <button onclick="deletePage('${page.id}')">删除</button>
+      </div>
+    `;
+
+    const content = document.createElement('div');
+    content.className = 'page-content';
+    content.id = `content-${page.id}`;
+
+    pageEl.appendChild(header);
+    pageEl.appendChild(content);
+    canvas.appendChild(pageEl);
+  }
+
+  const contentEl = document.getElementById(`content-${page.id}`);
+  contentEl.innerHTML = '';
+
+  page.cards.forEach(cardData => {
+    const cardEl = createCardElement(cardData);
+    contentEl.appendChild(cardEl);
+  });
+}
+
+function createCardElement(cardData) {
+  const { id, type, title, date, template, sizeClass, customWidth, customHeight } = cardData;
+
+  const card = document.createElement('div');
+  card.className = 'template-card';
+  card.id = id;
+
+  // 应用模板预设的尺寸类别
+  if (sizeClass) {
+    card.classList.add(sizeClass);
+  }
+
+  // 如果曾被手动调整过尺寸，恢复锁定
+  if (customWidth || customHeight) {
+    card.classList.add('card-resized');
+    if (customWidth) card.style.width = customWidth;
+    if (customHeight) card.style.height = customHeight;
+  }
+
+  const header = document.createElement('div');
+  header.className = 'card-header no-print';
+  header.innerHTML = `
+    <div class="card-header-title">
+      <span class="card-label" onclick="editCardTitle(event, '${id}')" title="点击编辑">${title}</span>
+    </div>
+    <input type="date" class="card-date-input" value="${date}" onchange="updateCardDate('${id}', this.value)" style="display:none;">
+    <div class="card-actions">
+      <button class="card-btn" onclick="toggleDatePicker('${id}')" title="日期">📅</button>
+      <button class="card-btn" onclick="changeCardColor('${id}')" title="颜色">🎨</button>
+      <button class="card-btn delete" onclick="deleteCard('${id}')" title="删除">✕</button>
+    </div>
+  `;
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  body.innerHTML = template;
+
+  card.appendChild(header);
+  card.appendChild(body);
+
+  // 添加右下角拖拽缩放
+  addFlexResizeHandle(card, cardData);
+
+  return card;
+}
+
+/**
+ * 弹性布局下的拖拽缩放
+ * - 拖拽时卡片锁定为固定宽高（flex-grow: 0）
+ * - 同行其他卡片自动膨胀填满剩余空间
+ * - 尺寸保存到 cardData 中，刷新不丢失
+ */
+function addFlexResizeHandle(card, cardData) {
+  let isResizing = false;
+  let startX, startY, startWidth, startHeight;
+
+  const resizeHandle = document.createElement('div');
+  resizeHandle.style.cssText = `
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    cursor: nwse-resize;
+    z-index: 50;
+  `;
+  // SVG三角图标（pointer-events:none 防止内部拦截事件）
+  resizeHandle.innerHTML = `<svg width="26" height="26" viewBox="0 0 26 26" style="display:block;pointer-events:none;">
+    <polygon points="26,26 26,6 6,26" fill="#999" opacity="0.5"/>
+  </svg>`;
+  resizeHandle.style.opacity = '0';
+  resizeHandle.style.transition = 'opacity 0.15s';
+
+  card.appendChild(resizeHandle);
+
+  card.addEventListener('mouseenter', () => { resizeHandle.style.opacity = '1'; });
+  card.addEventListener('mouseleave', () => {
+    if (!isResizing) resizeHandle.style.opacity = '0';
+  });
+
+  // 统一 mousedown：初始化 + 绑定 document 级监听
+  resizeHandle.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    startWidth = card.offsetWidth;
+    startHeight = card.offsetHeight;
+
+    // 锁定尺寸，同行其他卡片自动填满空出空间
+    card.classList.add('card-resized');
+    card.style.width = startWidth + 'px';
+    card.style.height = startHeight + 'px';
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  function onMouseMove(e) {
+    if (!isResizing) return;
+    const newWidth = Math.max(100, startWidth + (e.clientX - startX));
+    const newHeight = Math.max(80, startHeight + (e.clientY - startY));
+    card.style.width = newWidth + 'px';
+    card.style.height = newHeight + 'px';
+  }
+
+  function onMouseUp() {
+    if (!isResizing) return;
+    isResizing = false;
+    resizeHandle.style.opacity = '0';
+
+    // 保存到数据模型
+    cardData.customWidth = card.style.width;
+    cardData.customHeight = card.style.height;
+
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+  }
+}
+
+// ========== Card Management ==========
+function addTemplate(type) {
+  const templateDef = templates[type];
+  if (!templateDef) return;
+
+  // 每页最多5张
+  let currentPage = pages[pages.length - 1];
+  if (!currentPage || currentPage.cards.length >= 5) {
+    currentPage = createPage();
+  }
+
+  const cardId = `card-${++cardCounter}`;
+  const today = new Date().toISOString().split('T')[0];
+
+  const cardData = {
+    id: cardId,
+    type: type,
+    title: templateDef.name,
+    date: today,
+    template: templateDef.generate(cardId),
+    sizeClass: templateDef.sizeClass || 'card-square',
+    customWidth: null,
+    customHeight: null
+  };
+
+  currentPage.cards.push(cardData);
+  renderPage(currentPage);
+  updateEmptyState();
+}
+
+function editCardTitle(e, cardId) {
+  const label = e.target;
+  const currentText = label.textContent;
+  const input = document.createElement('input');
+  input.className = 'card-label-editable';
+  input.type = 'text';
+  input.value = currentText;
+
+  label.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let isProcessing = false;
+
+  const saveTitle = () => {
+    if (isProcessing) return;
+    isProcessing = true;
+
+    const newText = input.value || currentText;
+    const newLabel = document.createElement('span');
+    newLabel.className = 'card-label';
+    newLabel.textContent = newText;
+    newLabel.onclick = (e) => editCardTitle(e, cardId);
+    newLabel.title = '点击编辑';
+
+    if (input.parentElement) {
+      input.replaceWith(newLabel);
+    }
+
+    const card = findCard(cardId);
+    if (card) card.title = newText;
+  };
+
+  input.addEventListener('blur', saveTitle);
+  input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveTitle();
+    }
+  });
+}
+
+function toggleDatePicker(cardId) {
+  const card = document.getElementById(cardId);
+  const datePicker = card.querySelector('.card-date-input');
+  datePicker.style.display = datePicker.style.display === 'none' ? 'inline-block' : 'none';
+  if (datePicker.style.display === 'inline-block') datePicker.focus();
+}
+
+function updateCardDate(cardId, date) {
+  const card = findCard(cardId);
+  if (card) card.date = date;
+}
+
+function changeCardColor(cardId) {
+  const card = document.getElementById(cardId);
+  const header = card.querySelector('.card-header');
+
+  const colorInput = document.createElement('input');
+  colorInput.type = 'color';
+  colorInput.value = window.getComputedStyle(header).backgroundColor.match(/\d+/g)
+    ? '#' + window.getComputedStyle(header).backgroundColor.match(/\d+/g).slice(0, 3).map(x => parseInt(x).toString(16).padStart(2, '0')).join('')
+    : '#fdfdfc';
+
+  colorInput.onchange = (e) => {
+    header.style.backgroundColor = e.target.value;
+    const cardData = findCard(cardId);
+    if (cardData) cardData.headerColor = e.target.value;
+  };
+
+  colorInput.click();
+}
+
+function deleteCard(cardId) {
+  if (!confirm('确定删除此卡片?')) return;
+
+  for (let page of pages) {
+    const idx = page.cards.findIndex(c => c.id === cardId);
+    if (idx >= 0) {
+      page.cards.splice(idx, 1);
+      renderPage(page);
+      updateEmptyState();
+      return;
+    }
+  }
+}
+
+function findCard(cardId) {
+  for (let page of pages) {
+    const card = page.cards.find(c => c.id === cardId);
+    if (card) return card;
+  }
+  return null;
+}
+
+// ========== Page Management Functions ==========
+function addPageAfter(pageId) {
+  pages.findIndex(p => p.id === pageId);
+  createPage();
+  const canvas = document.getElementById('canvas');
+  const currentPageEl = document.getElementById(pageId);
+  const newPage = pages[pages.length - 1];
+  const newPageEl = document.getElementById(newPage.id);
+  currentPageEl.after(newPageEl);
+}
+
+function deletePage(pageId) {
+  if (pages.length === 1) {
+    alert('至少保留一页');
+    return;
+  }
+  if (!confirm('确定删除此页?')) return;
+
+  const idx = pages.findIndex(p => p.id === pageId);
+  if (idx >= 0) {
+    pages.splice(idx, 1);
+    const pageEl = document.getElementById(pageId);
+    if (pageEl) pageEl.remove();
+    updateEmptyState();
+  }
+}
+
+// ========== Utility Functions ==========
+function updateEmptyState() {
+  const hasContent = pages.some(p => p.cards.length > 0);
+  const clearBtn = document.getElementById('clearBtn');
+  if (clearBtn) clearBtn.style.display = hasContent ? '' : 'none';
+}
+
+function clearAll() {
+  if (!confirm('确定清空所有内容?')) return;
+  pages = [];
+  pageCounter = 0;
+  cardCounter = 0;
+  document.getElementById('canvas').innerHTML = '';
+  createPage();
+  updateEmptyState();
+}
+
+function downloadPDF() {
+  if (pages.every(p => p.cards.length === 0)) {
+    alert('请先添加至少一个模板');
+    return;
+  }
+  window.print();
+}
+
+// ========== Init ==========
+window.addEventListener('load', () => {
+  createPage();
+  updateEmptyState();
+});
+</script>
+</body>
+</html>
